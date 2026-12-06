@@ -27,6 +27,7 @@ object ThemePackage {
             put("alpha", state.alpha.toDouble())
             put("dim", state.dim.toDouble())
             put("blur", state.blur.toDouble())
+            put("workCardDim", WorkCardStore.state.value.dim.toDouble())
         }
         val background = readBackground(app, state.uri)
         app.contentResolver.openOutputStream(target)?.use { output ->
@@ -76,6 +77,10 @@ object ThemePackage {
         BackgroundStore.setAlpha(app, json.optDouble("alpha", current.alpha.toDouble()).toFloat())
         BackgroundStore.setDim(app, json.optDouble("dim", current.dim.toDouble()).toFloat())
         BackgroundStore.setBlur(app, json.optDouble("blur", current.blur.toDouble()).toFloat())
+        WorkCardStore.setDim(
+            app,
+            json.optDouble("workCardDim", WorkCardStore.state.value.dim.toDouble()).toFloat(),
+        )
         true
     }.getOrDefault(false)
 

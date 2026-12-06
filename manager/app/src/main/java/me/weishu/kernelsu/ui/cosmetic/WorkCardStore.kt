@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 data class WorkCardState(
     val text: String = "",
     val background: String = "",
+    /** How much the picture is darkened so the text stays readable. 0 = original brightness. */
+    val dim: Float = WorkCardStore.DEFAULT_DIM,
 ) {
     val hasBackground: Boolean get() = background.isNotEmpty()
 }
@@ -21,9 +23,14 @@ data class WorkCardState(
 object WorkCardStore {
     const val DEFAULT_TEXT = "蔡徐坤唱跳中"
 
+    /** Mild scrim by default; the user can turn it off entirely from the theme page. */
+    const val DEFAULT_DIM = 0.15f
+    const val MAX_DIM = 0.8f
+
     private const val PREFS = "ikun_work_card"
     private const val KEY_TEXT = "text"
     private const val KEY_BACKGROUND = "background"
+    private const val KEY_DIM = "dim"
 
     private val _state = MutableStateFlow(WorkCardState())
 
@@ -38,6 +45,7 @@ object WorkCardStore {
         return WorkCardState(
             text = prefs.getString(KEY_TEXT, "").orEmpty(),
             background = prefs.getString(KEY_BACKGROUND, "").orEmpty(),
+            dim = prefs.getFloat(KEY_DIM, DEFAULT_DIM),
         )
     }
 
@@ -74,6 +82,14 @@ object WorkCardStore {
             .putString(KEY_BACKGROUND, uri.toString())
             .apply()
         _state.value = _state.value.copy(background = uri.toString())
+    }
+
+    fun setDim(context: Context, dim: Float) {
+        val value = dim.coerceIn(0f, MAX_DIM)
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putFloat(KEY_DIM, value)
+            .apply()
+        _state.value = _state.value.copy(dim = value)
     }
 
     fun reset(context: Context) {

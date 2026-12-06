@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 fun WorkCardBackground(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 16.dp,
-    scrim: Color = Color.Black,
     content: @Composable () -> Unit,
 ) {
     val state by WorkCardStore.state.collectAsState()
@@ -41,7 +40,9 @@ fun WorkCardBackground(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
-        Box(Modifier.fillMaxSize().background(scrim.copy(alpha = 0.45f)))
+        if (state.dim > 0f) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.dim)))
+        }
         content()
     }
 }
@@ -49,13 +50,17 @@ fun WorkCardBackground(
 /**
  * Paints the work card picture behind whatever the modifier is attached to,
  * clipped to [cornerRadius]. The host surface must be transparent for it to show.
+ *
+ * [dim] is the scrim drawn on top of the picture: 0 keeps the original
+ * brightness, larger values darken it so light text stays readable.
  */
 fun Modifier.workCardBackdrop(
     bitmap: androidx.compose.ui.graphics.ImageBitmap?,
     cornerRadius: Dp = 16.dp,
-    scrim: Color = Color.Black,
+    dim: Float = WorkCardStore.DEFAULT_DIM,
 ): Modifier {
     if (bitmap == null) return this
+    val scrim = dim.coerceIn(0f, WorkCardStore.MAX_DIM)
     return this
         .clip(androidx.compose.foundation.shape.RoundedCornerShape(cornerRadius))
         .then(
@@ -68,7 +73,9 @@ fun Modifier.workCardBackdrop(
                 val dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())
                 onDrawBehind {
                     drawImage(image = bitmap, srcOffset = srcOffset, srcSize = srcSize, dstSize = dstSize)
-                    drawRect(scrim.copy(alpha = 0.45f))
+                    if (scrim > 0f) {
+                        drawRect(Color.Black.copy(alpha = scrim))
+                    }
                 }
             }
         )

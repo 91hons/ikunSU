@@ -279,13 +279,15 @@ private fun StatusCard(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .workCardBackdrop(workCardBitmap, cornerRadius = 16.dp),
+                            .workCardBackdrop(workCardBitmap, cornerRadius = 16.dp, dim = workTextState.dim),
                         colors = CardDefaults.defaultColors(
                             color = if (workCardBitmap != null) Color.Transparent else when {
                                 isDynamicColor -> colorScheme.secondaryContainer
                                 isInDarkTheme() -> Color(0xFF1A3825)
                                 else -> Color(0xFFDFFAE4)
-                            }
+                            },
+                            // A picture can be bright, so keep the headline readable in white.
+                            contentColor = if (workCardBitmap != null) Color.White else colorScheme.onSurface,
                         ),
                         onClick = {
                             if (!state.isLateLoadMode) {

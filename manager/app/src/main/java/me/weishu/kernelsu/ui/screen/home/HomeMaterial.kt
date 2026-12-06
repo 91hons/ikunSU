@@ -259,12 +259,14 @@ private fun StatusCard(
         } else null
 
         val workCardBitmap = if (workTextState.hasBackground) me.weishu.kernelsu.ui.cosmetic.rememberBackgroundBitmap(workTextState.background) else null
+        // A picture can be bright, so keep the headline readable in white.
+        val surfaceContentColor = if (workCardBitmap != null) Color.White else contentColor
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .workCardBackdrop(workCardBitmap, cornerRadius = 20.dp),
+                .workCardBackdrop(workCardBitmap, cornerRadius = 20.dp, dim = workTextState.dim),
             color = if (workCardBitmap != null) Color.Transparent else containerColor,
-            contentColor = contentColor,
+            contentColor = surfaceContentColor,
             shape = MaterialTheme.shapes.large,
             onClick = {
                 if (!state.isLateLoadMode) {
@@ -297,10 +299,10 @@ private fun StatusCard(
                 verticalAlignment = Alignment.CenterVertically,
                 colors = ListItemDefaults.colors(
                     containerColor = Color.Transparent,
-                    contentColor = contentColor,
-                    leadingContentColor = contentColor,
-                    trailingContentColor = contentColor,
-                    supportingContentColor = contentColor.copy(alpha = 0.7f)
+                    contentColor = surfaceContentColor,
+                    leadingContentColor = surfaceContentColor,
+                    trailingContentColor = surfaceContentColor,
+                    supportingContentColor = surfaceContentColor.copy(alpha = 0.7f)
                 ),
                 elevation = ListItemDefaults.elevation(),
                 content = {

@@ -60,6 +60,7 @@ private class BackgroundHandles(
     val setAlpha: (Float) -> Unit,
     val pickWorkCard: () -> Unit,
     val clearWorkCard: () -> Unit,
+    val setWorkCardDim: (Float) -> Unit,
     val setBlur: (Float) -> Unit,
     val setDim: (Float) -> Unit,
 )
@@ -90,6 +91,7 @@ private fun rememberBackgroundHandles(): Pair<BackgroundState, BackgroundHandles
         setAlpha = { BackgroundStore.setAlpha(context, it) },
         pickWorkCard = { pickWorkCard.launch(arrayOf("image/*")) },
         clearWorkCard = { WorkCardStore.setBackground(context, null) },
+        setWorkCardDim = { WorkCardStore.setDim(context, it) },
         setBlur = { BackgroundStore.setBlur(context, it) },
         setDim = { BackgroundStore.setDim(context, it) },
     )
@@ -101,6 +103,7 @@ private fun rememberBackgroundHandles(): Pair<BackgroundState, BackgroundHandles
 @Composable
 fun BackgroundSettingsCardMiuix(modifier: Modifier = Modifier) {
     val (state, handles) = rememberBackgroundHandles()
+    val workCard by WorkCardStore.state.collectAsState()
     var expanded by remember { mutableStateOf(true) }
     val colorScheme = MiuixTheme.colorScheme
 
@@ -136,6 +139,23 @@ fun BackgroundSettingsCardMiuix(modifier: Modifier = Modifier) {
                 title = stringResource(R.string.ikun_work_card_background),
                 summary = stringResource(R.string.ikun_work_card_background_summary),
                 onClick = { if (WorkCardStore.state.value.hasBackground) handles.clearWorkCard() else handles.pickWorkCard() },
+            )
+            BasicComponent(
+                title = stringResource(R.string.ikun_work_card_dim),
+                summary = stringResource(R.string.ikun_work_card_dim_summary),
+                endActions = {
+                    Text(
+                        "${(workCard.dim * 100).roundToInt()}%",
+                        color = colorScheme.onSurfaceVariantActions,
+                    )
+                },
+                bottomAction = {
+                    MiuixSlider(
+                        value = workCard.dim,
+                        onValueChange = handles.setWorkCardDim,
+                        valueRange = 0f..WorkCardStore.MAX_DIM,
+                    )
+                },
             )
             if (expanded) {
                 BasicComponent(
@@ -213,6 +233,7 @@ fun BackgroundSettingsCardMiuix(modifier: Modifier = Modifier) {
 @Composable
 fun BackgroundSettingsCardMaterial(modifier: Modifier = Modifier) {
     val (state, handles) = rememberBackgroundHandles()
+    val workCard by WorkCardStore.state.collectAsState()
     var expanded by remember { mutableStateOf(true) }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -251,6 +272,21 @@ fun BackgroundSettingsCardMaterial(modifier: Modifier = Modifier) {
             summary = stringResource(R.string.ikun_work_card_background_summary),
             onClick = { if (WorkCardStore.state.value.hasBackground) handles.clearWorkCard() else handles.pickWorkCard() },
         )
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.ikun_work_card_dim), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "${(workCard.dim * 100).roundToInt()}%",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Slider(
+                value = workCard.dim,
+                onValueChange = handles.setWorkCardDim,
+                valueRange = 0f..WorkCardStore.MAX_DIM,
+            )
+        }
         if (expanded) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
