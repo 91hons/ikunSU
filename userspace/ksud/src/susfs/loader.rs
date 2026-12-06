@@ -1,40 +1,24 @@
 //! SUSFS guard LKM control.
 //!
-//! The module ships inside the ksud assets as `<kmi>_susfs_guard_lkm.ko`. Loading
-//! goes through [`ksuinit::load_module`], which rewrites the module vermagic to the
-//! value the running kernel actually asks for, so a module built against one GKI
-//! patch level still loads on a device that ships another one.
+//! The module ships inside the ksud assets as `<kmi>_susfs_guard_lkm.ko`.
+//! Loading goes through [`ksuinit::load_module`], which rewrites the module
+//! vermagic to the value the running kernel actually asks for, so a module
+//! built against one GKI patch level still loads on a device that ships
+//! another one.
+//!
+//! The kernel-side command ABI lives in `abi/`; this file only owns the LKM
+//! lifecycle and the legacy `version` / `status` output.
 
 use anyhow::{Context, Result, bail};
 use std::ffi::CString;
 use std::path::Path;
 
+use crate::susfs::cmd::status::{try_get_susfs_variant, try_get_susfs_version};
 use crate::{assets, boot_patch};
 
 /// Kernel-side module name; also its directory under `/sys/module`.
 const MODULE_NAME: &str = "susfs_guard_lkm";
 const MODULE_SYSFS: &str = "/sys/module/susfs_guard_lkm";
-
-/// Values shared with `kernel/susfs/susfs_abi.h`.
-const SUSFS_MAGIC: usize = 0xFAFA_FAFA;
-const KSU_INSTALL_MAGIC1: usize = 0xDEAD_BEEF;
-const CMD_SUSFS_SHOW_VERSION: usize = 0x5_55e1;
-const CMD_SUSFS_SHOW_VARIANT: usize = 0x5_55e3;
-const ERR_CMD_NOT_SUPPORTED: i32 = 126;
-const VERSION_BUFSIZE: usize = 16;
-const VARIANT_BUFSIZE: usize = 16;
-
-#[repr(C)]
-struct SusfsString {
-    value: [u8; VERSION_BUFSIZE],
-    err: i32,
-}
-
-#[repr(C)]
-struct SusfsVariant {
-    value: [u8; VARIANT_BUFSIZE],
-    err: i32,
-}
 
 pub fn is_loaded() -> bool {
     Path::new(MODULE_SYSFS).exists()
@@ -74,65 +58,15 @@ pub fn unload() -> Result<()> {
     Ok(())
 }
 
-fn show_version() -> Option<String> {
-    let mut info = SusfsString {
-        value: [0; VERSION_BUFSIZE],
-        err: ERR_CMD_NOT_SUPPORTED,
-    };
-    unsafe {
-        libc::syscall(
-            libc::SYS_reboot,
-            KSU_INSTALL_MAGIC1,
-            SUSFS_MAGIC,
-            CMD_SUSFS_SHOW_VERSION,
-            &raw mut info,
-        );
-    }
-    if info.err != 0 {
-        return None;
-    }
-    let length = info
-        .value
-        .iter()
-        .position(|b| *b == 0)
-        .unwrap_or(VERSION_BUFSIZE);
-    (length != 0).then(|| String::from_utf8_lossy(&info.value[..length]).into_owned())
-}
-
-fn show_variant() -> Option<String> {
-    let mut info = SusfsVariant {
-        value: [0; VARIANT_BUFSIZE],
-        err: ERR_CMD_NOT_SUPPORTED,
-    };
-    unsafe {
-        libc::syscall(
-            libc::SYS_reboot,
-            KSU_INSTALL_MAGIC1,
-            SUSFS_MAGIC,
-            CMD_SUSFS_SHOW_VARIANT,
-            &raw mut info,
-        );
-    }
-    if info.err != 0 {
-        return None;
-    }
-    let length = info
-        .value
-        .iter()
-        .position(|b| *b == 0)
-        .unwrap_or(VARIANT_BUFSIZE);
-    (length != 0).then(|| String::from_utf8_lossy(&info.value[..length]).into_owned())
-}
-
 /// Prints `v2.4.0 (GKI-LKM)` style output.
 pub fn version() -> Result<()> {
     if !is_loaded() {
         bail!("SUSFS guard LKM is not loaded");
     }
-    let Some(version) = show_version() else {
+    let Some(version) = try_get_susfs_version() else {
         bail!("kernel did not answer CMD_SUSFS_SHOW_VERSION");
     };
-    match show_variant() {
+    match try_get_susfs_variant() {
         Some(variant) => println!("{version} ({variant})"),
         None => println!("{version}"),
     }
@@ -143,12 +77,12 @@ pub fn version() -> Result<()> {
 pub fn status() {
     let loaded = is_loaded();
     let version = if loaded {
-        show_version().unwrap_or_default()
+        try_get_susfs_version().unwrap_or_default()
     } else {
         String::new()
     };
     let variant = if loaded {
-        show_variant().unwrap_or_default()
+        try_get_susfs_variant().unwrap_or_default()
     } else {
         String::new()
     };
@@ -166,7 +100,7 @@ pub fn autoload_enabled() -> bool {
 }
 
 pub fn set_autoload(enabled: bool) -> Result<()> {
-    let path = std::path::Path::new(AUTOLOAD_CONFIG);
+    let path = Path::new(AUTOLOAD_CONFIG);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).ok();
     }

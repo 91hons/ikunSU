@@ -212,7 +212,7 @@ enum Debug {
 
     /// Root Shell
     Su {
-        /// switch to gloabl mount namespace
+        /// switch to global mount namespace
         #[arg(short, long, default_value = "false")]
         global_mnt: bool,
     },
@@ -574,6 +574,76 @@ pub fn run() -> Result<()> {
                     Ok(())
                 }
             },
+            SusfsCommand::Variant => {
+                println!("{}", crate::susfs::get_susfs_variant());
+                Ok(())
+            }
+            SusfsCommand::Implementation => {
+                println!("{}", crate::susfs::get_susfs_implementation());
+                Ok(())
+            }
+            SusfsCommand::Features => {
+                println!("{}", crate::susfs::get_susfs_features());
+                Ok(())
+            }
+            SusfsCommand::SetUname { release, version } => {
+                crate::susfs::set_uname(&release, &version)
+            }
+            SusfsCommand::EnableLog { enabled } => crate::susfs::enable_log(enabled != 0),
+            SusfsCommand::EnableAvcLogSpoofing { enabled } => {
+                crate::susfs::enable_avc_log_spoofing(enabled != 0)
+            }
+            SusfsCommand::SetCmdlineOrBootconfig { path } => {
+                crate::susfs::set_cmdline_or_bootconfig(&path)
+            }
+            SusfsCommand::HideSusMntsForNonSuProcs { enabled } => {
+                crate::susfs::hide_sus_mnts_for_non_su_procs(enabled != 0)
+            }
+            SusfsCommand::AddOpenRedirect {
+                target,
+                redirected,
+                uid_scheme,
+            } => crate::susfs::add_open_redirect(&target, &redirected, uid_scheme),
+            SusfsCommand::SetPriorityUidFilter { packages } => {
+                crate::susfs::set_priority_uid_filter(&packages)
+            }
+            SusfsCommand::AddSusMap { path } => crate::susfs::add_sus_map(&path),
+            SusfsCommand::AddSusPath { path } => crate::susfs::add_sus_path(&path),
+            SusfsCommand::AddSusPathLoop { path } => crate::susfs::add_sus_path_loop(&path),
+            SusfsCommand::AddSusKstat { path } => crate::susfs::add_sus_kstat(&path),
+            SusfsCommand::UpdateSusKstat { path } => crate::susfs::update_sus_kstat(&path),
+            SusfsCommand::UpdateSusKstatFullClone { path } => {
+                crate::susfs::update_sus_kstat_full_clone(&path)
+            }
+            SusfsCommand::AddSusKstatStatically {
+                path,
+                ino,
+                dev,
+                nlink,
+                size,
+                atime_sec,
+                atime_nsec,
+                mtime_sec,
+                mtime_nsec,
+                ctime_sec,
+                ctime_nsec,
+                blocks,
+                blksize,
+            } => crate::susfs::add_sus_kstat_statically(
+                &path,
+                &ino,
+                &dev,
+                &nlink,
+                &size,
+                &atime_sec,
+                &atime_nsec,
+                &mtime_sec,
+                &mtime_nsec,
+                &ctime_sec,
+                &ctime_nsec,
+                &blocks,
+                &blksize,
+            ),
         },
 
         Commands::Module { command } => {
@@ -728,13 +798,13 @@ pub fn run() -> Result<()> {
         }
         Commands::Sulogd => sulog::run_sulogd(),
         Commands::Profile { command } => match command {
-            Profile::GetSepolicy { package } => crate::profile::get_sepolicy(package),
+            Profile::GetSepolicy { package } => crate::profile::get_sepolicy(&package),
             Profile::SetSepolicy { package, policy } => {
-                crate::profile::set_sepolicy(package, policy)
+                crate::profile::set_sepolicy(&package, policy)
             }
-            Profile::GetTemplate { id } => crate::profile::get_template(id),
-            Profile::SetTemplate { id, template } => crate::profile::set_template(id, template),
-            Profile::DeleteTemplate { id } => crate::profile::delete_template(id),
+            Profile::GetTemplate { id } => crate::profile::get_template(&id),
+            Profile::SetTemplate { id, template } => crate::profile::set_template(&id, template),
+            Profile::DeleteTemplate { id } => crate::profile::delete_template(&id),
             Profile::ListTemplates => crate::profile::list_templates(),
         },
 
@@ -878,6 +948,9 @@ pub fn run() -> Result<()> {
     result
 }
 
+// Only `add-sus-kstat-statically` carries this many fields; clap parses
+// positional arguments in place, so boxing them is not an option.
+#[allow(clippy::large_enum_variant)]
 #[derive(clap::Subcommand, Debug)]
 enum SusfsCommand {
     /// Load the SUSFS guard LKM (auto-detects KMI when omitted)
@@ -895,5 +968,90 @@ enum SusfsCommand {
     Autoload {
         #[arg(value_parser = ["enable", "disable", "status"])]
         action: String,
+    },
+    /// Print the SUSFS variant reported by the kernel
+    Variant,
+    /// Print whether SUSFS is the LKM (lkm) or the built-in implementation
+    Implementation,
+    /// Print the SUSFS features enabled in the kernel
+    #[command(visible_alias = "show-features")]
+    Features,
+    /// Spoof the kernel uname release and version strings
+    #[command(visible_alias = "spoof-uname")]
+    SetUname {
+        /// Fake kernel release, e.g. 6.6.30-android15-8-gc19b2ba94f5a-ab12005429-4k
+        release: String,
+        /// Fake kernel version, e.g. #1 SMP PREEMPT Thu Jun 20 12:00:00 UTC 2024
+        version: String,
+    },
+    /// Enable (1) or disable (0) the SUSFS kernel log
+    EnableLog { enabled: u32 },
+    /// Enable (1) or disable (0) AVC log spoofing
+    EnableAvcLogSpoofing { enabled: u32 },
+    /// Spoof /proc/cmdline (or /proc/bootconfig on GKI) from a file
+    #[command(visible_alias = "spoof-cmdline")]
+    SetCmdlineOrBootconfig {
+        /// Path to the fake cmdline/bootconfig file
+        path: String,
+    },
+    /// Hide SUSFS mount points from non-SU processes
+    HideSusMntsForNonSuProcs { enabled: u32 },
+    /// Add an open() redirect for a path
+    AddOpenRedirect {
+        /// Path to redirect from
+        target: String,
+        /// Path to redirect to
+        redirected: String,
+        /// 0: non-su processes, 1: su processes, 2: uid in umount list, 3: all
+        uid_scheme: u32,
+    },
+    /// Set the priority syscall UID filter from a comma separated package list
+    #[command(visible_alias = "priority-uid-filter")]
+    SetPriorityUidFilter {
+        /// Comma separated package names; empty clears the filter
+        packages: String,
+    },
+    /// Mark a path as a SUSFS map entry
+    AddSusMap { path: String },
+    /// Mark a path as SUSFS-hidden
+    AddSusPath { path: String },
+    /// Mark a path as SUSFS-hidden and follow bind mounts
+    AddSusPathLoop { path: String },
+    /// Start kstat spoofing for a path (call before mounting)
+    AddSusKstat { path: String },
+    /// Re-target an existing kstat rule after a bind mount
+    UpdateSusKstat { path: String },
+    /// Like update-sus-kstat, also requesting nlink/size spoofing
+    /// (the r7 supercall always does a plain update; full clone only exists
+    /// on the /proc/susfs_kstat interface)
+    UpdateSusKstatFullClone { path: String },
+    /// Add a kstat entry with caller supplied stat values
+    AddSusKstatStatically {
+        /// Target pathname (already bind mounted)
+        path: String,
+        /// Fake inode number, or "default"
+        ino: String,
+        /// Fake device number, or "default"
+        dev: String,
+        /// Fake link count, or "default"
+        nlink: String,
+        /// Fake size in bytes, or "default"
+        size: String,
+        /// Fake atime seconds, or "default"
+        atime_sec: String,
+        /// Fake atime nanoseconds, or "default"
+        atime_nsec: String,
+        /// Fake mtime seconds, or "default"
+        mtime_sec: String,
+        /// Fake mtime nanoseconds, or "default"
+        mtime_nsec: String,
+        /// Fake ctime seconds, or "default"
+        ctime_sec: String,
+        /// Fake ctime nanoseconds, or "default"
+        ctime_nsec: String,
+        /// Fake blocks, or "default"
+        blocks: String,
+        /// Fake block size, or "default"
+        blksize: String,
     },
 }
