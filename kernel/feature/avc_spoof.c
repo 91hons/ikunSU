@@ -39,7 +39,7 @@ static int slow_avc_audit_pre_handler(struct kprobe *p, struct pt_regs *regs)
     if (atomic_read(&disable_spoof))
         return 0;
 
-        /*
+    /*
      * slow_avc_audit changed ABI across Android/Linux versions:
      *   < 6.4: tsid is the third argument
      * >= 6.4: tsid is the second argument
