@@ -77,7 +77,7 @@ jobs:
         with:
           pattern: '*-android*-lkm'
           path: artifacts
-      - name: Verify and collect all 16 kernel modules
+      - name: Verify and collect all 18 kernel modules
         run: python3 scripts/collect-lkm.py --artifacts artifacts --output dist/lkm
       - uses: actions/upload-artifact@v7
         with:

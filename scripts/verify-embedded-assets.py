@@ -59,7 +59,7 @@ def verify(root, arch):
             path = directory / name
             collector.validate_elf(path, machines[arch])
             info = modinfo(path)
-            kernel = kmi.split("-", 1)[1].encode()
+            kernel = kmi.split("-")[1].encode()
             vermagic = info.get(b"vermagic", b"")
             # DDK UTS_RELEASE may be e.g. 6.1.166-dirty without an Android
             # suffix. The selected DDK image identifies the Android KMI;

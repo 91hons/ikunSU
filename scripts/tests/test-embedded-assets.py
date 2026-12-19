@@ -19,9 +19,10 @@ def elf(machine, kind=1, kmi="android14-6.1", module_name="kernelsu", release=No
     struct.pack_into("<Q", header, 40, 64)
     struct.pack_into("<H", header, 52, 64)
     struct.pack_into("<HHH", header, 58, 64, 3, 1)
-    android, kernel = kmi.split("-", 1)
+    android, kernel, *generation = kmi.split("-")
     names = b"\0.shstrtab\0.modinfo\0"
-    release = release or f"{kernel}.123-{android}"
+    suffix = f"-{generation[0].removeprefix('kg')}" if generation else ""
+    release = release or f"{kernel}.123-{android}{suffix}"
     info = f"vermagic={release} SMP preempt mod_unload\0name={module_name}\0".encode()
     sections = bytes(64)
     sections += struct.pack("<IIQQQQIIQQ", 1, 3, 0, 0, 256, len(names), 0, 0, 1, 0)
@@ -60,7 +61,7 @@ class ReleaseAssetsTest(unittest.TestCase):
                     VERIFY.collector.read_version(properties)
 
     def test_complete_matrix_accepts_target_triple(self):
-        self.assertEqual(len(VERIFY.verify(self.root, "aarch64-linux-android")["assets"]), 9)
+        self.assertEqual(len(VERIFY.verify(self.root, "aarch64-linux-android")["assets"]), 10)
 
     def test_missing_target_module_rejected(self):
         self.module.unlink()
@@ -69,7 +70,7 @@ class ReleaseAssetsTest(unittest.TestCase):
 
     def test_ddk_vermagic_without_android_suffix(self):
         self.module.write_bytes(elf(183, release="6.1.166-dirty"))
-        self.assertEqual(len(VERIFY.verify(self.root, "aarch64")["assets"]), 9)
+        self.assertEqual(len(VERIFY.verify(self.root, "aarch64")["assets"]), 10)
 
     def test_wrong_architecture_rejected(self):
         self.module.write_bytes(elf(62))

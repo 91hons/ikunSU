@@ -43,7 +43,7 @@ def load_targets(path=ROOT / "scripts/lkm-targets.json"):
     architectures = targets.get("architectures", {})
     if targets.get("schema_version") != 1 or not kmis or len(kmis) != len(set(kmis)):
         raise ValueError("Invalid or duplicate KMI targets")
-    if not all(re.fullmatch(r"android[0-9]+-[0-9]+\.[0-9]+", kmi) for kmi in kmis):
+    if not all(re.fullmatch(r"android[0-9]+-[0-9]+\.[0-9]+(?:-kg[0-9]+)?", kmi) for kmi in kmis):
         raise ValueError("Invalid KMI name")
     if architectures != {"aarch64": 183, "x86_64": 62}:
         raise ValueError("The LKM matrix must include AArch64 and x86_64 ELF machines")
