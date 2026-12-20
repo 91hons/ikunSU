@@ -1,6 +1,12 @@
 #!/system/bin/sh
 # Diagnose the app-bundled ksud and the SUSFS command path.
-K=$(ls -d /data/app/*/com.hons.ikunSU*/lib/arm64 2>/dev/null | head -1)/libksud.so
+K=""
+for candidate in /data/app/*/com.hons.ikunSU*/lib/arm64/libksud.so; do
+    if [ -f "$candidate" ]; then
+        K="$candidate"
+        break
+    fi
+done
 echo "bundled: $K"
 "$K" --version
 echo "--- susfs status ---"
