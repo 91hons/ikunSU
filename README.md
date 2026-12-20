@@ -51,10 +51,11 @@ Without secrets, ordinary CI uses a temporary test key shared across that run's 
 and modules. It changes between runs. Release tags require the permanent secrets.
 Push a `v*` tag to build and publish release artifacts after configuring the secrets.
 Versions for Manager, ksud and the kernel come from `version.properties`:
-`3.3.1-ikunSU.1 / 32681`. This fork hotfix retains the upstream 3.3.1 core and UAPI 5.
-Release builds reject missing embedded ko/ksuinit. The LKM workflow builds eight
-KMI variants for AArch64 and x86_64, then collects all 16 modules as `lkm-all`.
-Release publication requires an existing `v3.3.1-ikunSU.1` tag matching the version file,
+`3.3.2-8-gaa2bf79f-ikunSU.11 / 32770`, with the upstream 3.3.2-8 core and UAPI 7.
+Release builds reject missing embedded ko/ksuinit. The LKM workflow builds nine
+KMI variants for AArch64 and x86_64, then collects all 18 modules as `lkm-all`.
+Android 17 / 6.18 has separate `kg5` and `kg6` artifacts.
+Release publication requires an existing version tag matching the version file,
 the permanent signing secrets, and a complete verified set of artifacts.
 
 The newly generated signature differs from the previous APK. Android will require
@@ -71,7 +72,7 @@ not prevent compilation.
 
 After Rust source changes, run these checks in `userspace/ksud` in order:
 
-Before the release build, stage the eight raw `<kmi>_kernelsu.ko` artifacts and
+Before the release build, stage the nine raw `<kmi>_kernelsu.ko` artifacts and
 `ksuinit` from the same verified Actions build into `userspace/ksud/bin/aarch64/`.
 Use the corresponding directory for x86_64; RISC-V requires only ksuinit because
 the upstream LKM matrix has no RISC-V modules. If downloading renamed Release

@@ -132,6 +132,11 @@ fun SettingPagerMiuix(
                             onClick = actions.onOpenIkunSettings,
                         )
                         ArrowPreference(
+                            title = stringResource(R.string.ikun_hide_title),
+                            summary = stringResource(R.string.ikun_hide_summary),
+                            onClick = actions.onOpenIkunHide,
+                        )
+                        ArrowPreference(
                             title = stringResource(id = R.string.settings_theme),
                             summary = stringResource(id = R.string.settings_theme_summary),
                             onClick = actions.onOpenTheme

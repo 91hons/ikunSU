@@ -71,10 +71,12 @@ import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.cosmetic.BackgroundStore
 import me.weishu.kernelsu.ui.cosmetic.CosmeticState
+import me.weishu.kernelsu.ui.cosmetic.DestinationBackground
 import me.weishu.kernelsu.ui.cosmetic.FallingOverlay
 import me.weishu.kernelsu.ui.cosmetic.LocalBackgroundState
 import me.weishu.kernelsu.ui.cosmetic.LocalCosmeticState
 import me.weishu.kernelsu.ui.screen.ikun.IkunSettingsScreen
+import me.weishu.kernelsu.ui.screen.ikunhide.IkunHideScreen
 import me.weishu.kernelsu.ui.stealth.StealthController
 import me.weishu.kernelsu.ui.util.execKsud
 import me.weishu.kernelsu.ui.component.bottombar.BottomBar
@@ -260,18 +262,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    // Each page paints the wallpaper itself, so a translucent child page
-                    // cannot show the previous page through it.
                     val pageBackground = @Composable { content: @Composable () -> Unit ->
-                        val bg = me.weishu.kernelsu.ui.cosmetic.LocalBackgroundState.current
-                        if (bg.enabled) {
-                            Box(Modifier.fillMaxSize()) {
-                                me.weishu.kernelsu.ui.cosmetic.BackgroundLayer(bg)
-                                content()
-                            }
-                        } else {
-                            content()
-                        }
+                        DestinationBackground(content)
                     }
 
                     val navDisplay = @Composable {
@@ -300,51 +292,54 @@ class MainActivity : ComponentActivity() {
                             }
                             entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { pageBackground { ColorPaletteScreen() } }
                             entry<Route.AppProfileTemplate>(swipeDismiss = swipeDismiss) { pageBackground { AppProfileTemplateScreen() } }
-                            entry<Route.TemplateEditor>(swipeDismiss = swipeDismiss) { key -> TemplateEditorScreen(key.template, key.readOnly) }
-                            entry<Route.AppProfile>(swipeDismiss = swipeDismiss) { key -> AppProfileScreen(key.uid) }
+                            entry<Route.TemplateEditor>(swipeDismiss = swipeDismiss) { key -> pageBackground { TemplateEditorScreen(key.template, key.readOnly) } }
+                            entry<Route.AppProfile>(swipeDismiss = swipeDismiss) { key -> pageBackground { AppProfileScreen(key.uid) } }
                             entry<Route.ModuleRepo>(swipeDismiss = swipeDismiss) { key ->
                                 pageBackground {
                                     GlassSearchRoute(active = navigator.current() == key) { ModuleRepoScreen(moduleViewModel) }
                                 }
                             }
                             entry<Route.ModuleRepoDetail>(swipeDismiss = swipeDismiss) { key ->
-                                ModuleRepoDetailScreen(
-                                    key.module,
-                                    moduleViewModel
-                                )
+                                pageBackground {
+                                    ModuleRepoDetailScreen(key.module, moduleViewModel)
+                                }
                             }
                             entry<Route.Install>(swipeDismiss = swipeDismiss) { pageBackground { InstallScreen() } }
                             entry<Route.Flash>(swipeDismiss = if (flashBackEnabled) swipeDismiss else NavSwipeDirection.None) { key ->
-                                FlashScreen(
-                                    key.flashIt,
-                                    onBackEnabledChange = { enabled ->
-                                        if (navigator.current() == key) flashBackEnabled = enabled
-                                    },
-                                    onModuleFlashFinished = {
-                                        moduleViewModel.markNeedRefresh()
-                                        moduleViewModel.fetchModuleList()
-                                    },
-                                )
+                                pageBackground {
+                                    FlashScreen(
+                                        key.flashIt,
+                                        onBackEnabledChange = { enabled ->
+                                            if (navigator.current() == key) flashBackEnabled = enabled
+                                        },
+                                        onModuleFlashFinished = {
+                                            moduleViewModel.markNeedRefresh()
+                                            moduleViewModel.fetchModuleList()
+                                        },
+                                    )
+                                }
                             }
                             entry<Route.ExecuteModuleAction>(swipeDismiss = swipeDismiss) { key ->
-                                ExecuteModuleActionScreen(
-                                    key.moduleId,
-                                    key.fromShortcut
-                                )
+                                pageBackground {
+                                    ExecuteModuleActionScreen(key.moduleId, key.fromShortcut)
+                                }
                             }
                             entry<Route.ScriptRun>(swipeDismiss = scriptRunSwipeDismiss) { key ->
-                                ScriptRunScreen(
-                                    key.arg,
-                                    onBackEnabledChange = { enabled ->
-                                        if (navigator.current() == key) scriptRunBackEnabled = enabled
-                                    },
-                                )
+                                pageBackground {
+                                    ScriptRunScreen(
+                                        key.arg,
+                                        onBackEnabledChange = { enabled ->
+                                            if (navigator.current() == key) scriptRunBackEnabled = enabled
+                                        },
+                                    )
+                                }
                             }
                             entry<Route.Home>(swipeDismiss = swipeDismiss) { pageBackground { mainScreenEntry(it) } }
                             entry<Route.SuperUser>(swipeDismiss = swipeDismiss) { pageBackground { mainScreenEntry(it) } }
                             entry<Route.Module>(swipeDismiss = swipeDismiss) { pageBackground { mainScreenEntry(it) } }
                             entry<Route.Settings>(swipeDismiss = swipeDismiss) { pageBackground { mainScreenEntry(it) } }
                             entry<Route.IkunSettings>(swipeDismiss = swipeDismiss) { pageBackground { IkunSettingsScreen() } }
+                            entry<Route.IkunHide>(swipeDismiss = swipeDismiss) { pageBackground { IkunHideScreen() } }
                             entry<Route.IkunElevation>(swipeDismiss = swipeDismiss) { pageBackground { IkunElevationScreen() } }
                         }
                     }

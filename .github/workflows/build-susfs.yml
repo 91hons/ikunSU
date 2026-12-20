@@ -10,7 +10,7 @@ on:
       ddk_release:
         description: 'DDK release tag used by the ddk-min image'
         required: false
-        default: '20260828'
+        default: '20261202'
         type: string
   workflow_dispatch:
     inputs:
@@ -20,7 +20,7 @@ on:
         type: string
       ddk_release:
         required: false
-        default: '20260828'
+        default: '20261202'
         type: string
 
 jobs:
@@ -33,7 +33,7 @@ jobs:
       - id: set
         run: |
           set -e
-          ALL='["android12-5.10","android13-5.10","android13-5.15","android14-5.15","android14-6.1","android15-6.6","android16-6.12","android17-6.18"]'
+          ALL='["android12-5.10","android13-5.10","android13-5.15","android14-5.15","android14-6.1","android15-6.6","android16-6.12","android17-6.18-kg5","android17-6.18-kg6"]'
           if [ -z "${{ inputs.kmi }}" ]; then
             echo "kmis=$ALL" >> "$GITHUB_OUTPUT"
             exit 0
@@ -43,7 +43,7 @@ jobs:
               echo "kmis=[\"${{ inputs.kmi }}\"]" >> "$GITHUB_OUTPUT"
               ;;
             *)
-              echo "::error::unknown kmi '${{ inputs.kmi }}'; expected one of android12-5.10 android13-5.10 android13-5.15 android14-5.15 android14-6.1 android15-6.6 android16-6.12 android17-6.18 (or leave empty for all)"
+              echo "::error::unknown kmi '${{ inputs.kmi }}'; expected one of android12-5.10 android13-5.10 android13-5.15 android14-5.15 android14-6.1 android15-6.6 android16-6.12 android17-6.18-kg5 android17-6.18-kg6 (or leave empty for all)"
               exit 1
               ;;
           esac
@@ -57,7 +57,7 @@ jobs:
       matrix:
         kmi: ${{ fromJson(needs.matrix.outputs.kmis) }}
     container:
-      image: ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-${{ inputs.ddk_release || '20260828' }}
+      image: ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-${{ inputs.ddk_release || '20261202' }}
       options: --privileged
 
     steps:

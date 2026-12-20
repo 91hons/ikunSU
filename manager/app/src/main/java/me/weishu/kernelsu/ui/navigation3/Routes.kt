@@ -45,6 +45,10 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
+    data object IkunHide : Route
+
+    @Parcelize
+    @Serializable
     data object IkunElevation : Route
 
     @Parcelize

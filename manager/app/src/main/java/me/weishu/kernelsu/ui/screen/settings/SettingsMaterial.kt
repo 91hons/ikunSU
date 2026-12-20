@@ -1,5 +1,6 @@
 package me.weishu.kernelsu.ui.screen.settings
 
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -158,6 +159,14 @@ fun SettingPagerMaterial(
                         headlineContent = { Text(stringResource(R.string.ikun_settings_title)) },
                         supportingContent = { Text(stringResource(R.string.ikun_settings_summary)) },
                         leadingContent = { Icon(Icons.Filled.Palette, null) },
+                    )
+                }
+                item {
+                    SegmentedListItem(
+                        onClick = actions.onOpenIkunHide,
+                        headlineContent = { Text(stringResource(R.string.ikun_hide_title)) },
+                        supportingContent = { Text(stringResource(R.string.ikun_hide_summary)) },
+                        leadingContent = { Icon(Icons.Filled.VisibilityOff, null) },
                     )
                 }
             }
