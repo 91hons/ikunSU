@@ -7,7 +7,7 @@ use nom::{
     character::complete::{space0, space1},
     combinator::map,
 };
-use std::{path::Path, vec};
+use std::{path::Path, str::FromStr, vec};
 
 type SeObject<'a> = Vec<&'a str>;
 
@@ -379,14 +379,21 @@ enum PolicyObject {
     None,
 }
 
-impl TryFrom<&str> for PolicyObject {
-    type Error = anyhow::Error;
-    fn try_from(s: &str) -> Result<Self> {
+impl FromStr for PolicyObject {
+    type Err = anyhow::Error;
+    fn from_str(s: &str) -> Result<Self> {
         anyhow::ensure!(!s.as_bytes().contains(&0), "policy object contains NUL");
         if s == "*" {
             return Ok(Self::All);
         }
         Ok(Self::One(s.as_bytes().to_vec()))
+    }
+}
+
+impl TryFrom<&str> for PolicyObject {
+    type Error = anyhow::Error;
+    fn try_from(s: &str) -> Result<Self> {
+        s.parse()
     }
 }
 
