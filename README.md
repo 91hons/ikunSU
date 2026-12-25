@@ -51,8 +51,10 @@ Without secrets, ordinary CI uses a temporary test key shared across that run's 
 and modules. It changes between runs. Release tags require the permanent secrets.
 Push a `v*` tag to build and publish release artifacts after configuring the secrets.
 Versions for Manager, ksud and the kernel come from `version.properties`:
-`3.3.2-8-gaa2bf79f-ikunSU.11 / 32770`, with the upstream 3.3.2-8 core and UAPI 7.
-Release builds reject missing embedded ko/ksuinit. The LKM workflow builds nine
+`3.3.2-10-ga142d896-ikunSU.12 / 32777`, with the upstream 3.3.2-10 core and UAPI 7.
+Release builds reject missing embedded ko/ksuinit and any bundled LKM whose
+`KernelSU: welcome to KernelSU version` banner does not match that shared code.
+The LKM workflow builds nine
 KMI variants for AArch64 and x86_64, then collects all 18 modules as `lkm-all`.
 Android 17 / 6.18 has separate `kg5` and `kg6` artifacts.
 Release publication requires an existing version tag matching the version file,
@@ -119,4 +121,3 @@ GPL-3.0-or-later. See [LICENSE](LICENSE) and [upstream documentation](docs/READM
 See [the authentication walkthrough](docs/IKUNSU_AUTHENTICATION.md) for Manager
 certificate pinning, per-UID kernel authorization, local web bearer tokens, and
 build credential handling.
-
