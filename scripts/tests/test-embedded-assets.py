@@ -12,7 +12,7 @@ VERIFY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VERIFY)
 
 
-def elf(machine, kind=1, kmi="android14-6.1", module_name="kernelsu", release=None):
+def elf(machine, kind=1, kmi="android14-6.1", module_name="kernelsu", release=None, version_code=None):
     header = bytearray(64)
     header[:7] = b"\x7fELF\x02\x01\x01"
     struct.pack_into("<HHI", header, 16, kind, machine, 1)
@@ -27,7 +27,10 @@ def elf(machine, kind=1, kmi="android14-6.1", module_name="kernelsu", release=No
     sections = bytes(64)
     sections += struct.pack("<IIQQQQIIQQ", 1, 3, 0, 0, 256, len(names), 0, 0, 1, 0)
     sections += struct.pack("<IIQQQQIIQQ", 11, 1, 0, 0, 256 + len(names), len(info), 0, 0, 1, 0)
-    return bytes(header) + sections + names + info
+    if version_code is None:
+        version_code = VERIFY.collector.read_version(VERIFY.ROOT / "version.properties")["code"]
+    banner = f"KernelSU: welcome to KernelSU version {version_code}, package name com.hons.ikunSU\n".encode() if version_code is not False else b""
+    return bytes(header) + sections + names + info + banner
 
 
 class ReleaseAssetsTest(unittest.TestCase):
@@ -85,6 +88,17 @@ class ReleaseAssetsTest(unittest.TestCase):
     def test_wrong_module_name_rejected(self):
         self.module.write_bytes(elf(183, module_name="other"))
         with self.assertRaisesRegex(ValueError, "Incorrect kernel module name"):
+            VERIFY.verify(self.root, "aarch64")
+
+    def test_stale_module_version_rejected(self):
+        present = VERIFY.collector.read_version(VERIFY.ROOT / "version.properties")["code"]
+        self.module.write_bytes(elf(183, version_code=present - 1))
+        with self.assertRaisesRegex(ValueError, "Stale KernelSU module version"):
+            VERIFY.verify(self.root, "aarch64")
+
+    def test_missing_module_version_banner_rejected(self):
+        self.module.write_bytes(elf(183, version_code=False))
+        with self.assertRaisesRegex(ValueError, "Missing KernelSU version banner"):
             VERIFY.verify(self.root, "aarch64")
 
     def test_init_must_be_executable(self):

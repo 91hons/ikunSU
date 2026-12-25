@@ -57,6 +57,39 @@ fn manager_certificate() {
     );
 }
 
+fn validate_module_version(bytes: &[u8], path: &Path, expected: u32) {
+    const BANNER: &[u8] = b"KernelSU: welcome to KernelSU version ";
+    let start = bytes
+        .windows(BANNER.len())
+        .position(|window| window == BANNER)
+        .unwrap_or_else(|| {
+            panic!(
+                "release asset {} lacks the KernelSU version banner",
+                path.display()
+            )
+        });
+    let digits = &bytes[start + BANNER.len()..];
+    let end = digits
+        .iter()
+        .position(|byte| !byte.is_ascii_digit())
+        .unwrap_or(digits.len());
+    let actual: u32 = std::str::from_utf8(&digits[..end])
+        .ok()
+        .and_then(|text| text.parse().ok())
+        .unwrap_or_else(|| {
+            panic!(
+                "release asset {} has an invalid KernelSU version banner",
+                path.display()
+            )
+        });
+    assert_eq!(
+        actual,
+        expected,
+        "stale KernelSU module version in {}: banner={actual}, version.properties={expected}",
+        path.display()
+    );
+}
+
 fn validate_release_assets() {
     // Debug check/Clippy may run before the kernel matrix is built. A release
     // must embed every supported KMI and ksuinit for its target architecture.
@@ -87,6 +120,7 @@ fn validate_release_assets() {
             files.push((format!("{}_kernelsu.ko", kmi.as_str().unwrap()), true));
         }
     }
+    let (expected_version, _) = release_version();
     for (name, module) in files {
         let path = directory.join(name);
         println!("cargo:rerun-if-changed={}", path.display());
@@ -112,6 +146,9 @@ fn validate_release_assets() {
             "invalid ELF type for {}",
             path.display()
         );
+        if module {
+            validate_module_version(&bytes, &path, expected_version);
+        }
     }
 }
 

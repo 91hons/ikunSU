@@ -8,6 +8,7 @@ import struct
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION_BANNER = b"KernelSU: welcome to KernelSU version "
 spec = importlib.util.spec_from_file_location("lkm_collector", ROOT / "scripts/collect-lkm.py")
 collector = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(collector)
@@ -35,10 +36,25 @@ def modinfo(path):
     raise ValueError(f"Missing .modinfo: {path}")
 
 
-def verify(root, arch):
+def module_version(data, path):
+    marker = data.find(VERSION_BANNER)
+    if marker < 0:
+        raise ValueError(f"Missing KernelSU version banner: {path}")
+    digits = data[marker + len(VERSION_BANNER):]
+    end = 0
+    while end < len(digits) and 48 <= digits[end] <= 57:
+        end += 1
+    if not end:
+        raise ValueError(f"Invalid KernelSU version banner: {path}")
+    return int(digits[:end])
+
+
+def verify(root, arch, version_code=None):
     arch = arch.removesuffix("-linux-android")
     targets = collector.load_targets()
     machines = dict(targets["architectures"], riscv64=243)
+    if version_code is None:
+        version_code = collector.read_version(ROOT / "version.properties")["code"]
     if arch not in machines:
         raise ValueError(f"Unsupported architecture: {arch}")
     directory = root / arch
@@ -68,6 +84,12 @@ def verify(root, arch):
                 raise ValueError(f"KMI/vermagic mismatch in {path}: {vermagic!r}")
             if info.get(b"name") != b"kernelsu":
                 raise ValueError(f"Incorrect kernel module name: {path}")
+            actual_version = module_version(path.read_bytes(), path)
+            if actual_version != version_code:
+                raise ValueError(
+                    f"Stale KernelSU module version in {path}: "
+                    f"banner={actual_version}, version.properties={version_code}"
+                )
             names.append(name)
     return {"architecture": arch, "assets": [{"name": name, "sha256": collector.sha256(directory / name)} for name in names]}
 
